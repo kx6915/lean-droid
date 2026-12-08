@@ -1,0 +1,39 @@
+# lean-droid system properties (v0.1)
+#
+# Installed to the system image as /system/etc/lean.prop by the
+# product makefile (see overlays/product/lean.mk). These are
+# lean-droid's own policy knobs plus one real DeviceConfig default.
+#
+# --- App freezer: freeze first (real DeviceConfig default) ----------------
+# Namespace "activity_manager_native_boot", key "use_freezer".
+# Setting this persist property makes the freezer default to on.
+# It does NOT override an explicit Settings.Global
+# CACHED_APPS_FREEZER_ENABLED="disabled" -- see the patch in
+# patches/frameworks-base/0001-lean-freeze-first-memory-policy.patch.
+persist.device_config.activity_manager_native_boot.use_freezer=true
+
+# --- Freeze debounce: 2 seconds (mirrors the patched default) ------------
+# Must agree with DEFAULT_FREEZER_DEBOUNCE_TIMEOUT = 2_000L in the
+# patch. If one changes, change the other.
+ro.lean.freeze_debounce_ms=2000
+
+# --- No advertising ID -----------------------------------------------------
+# lean-droid ships no Advertising ID. Apps asking for one get nothing.
+# This is a lean-defined flag; enforcement lives in the framework
+# policy work (TODO, not in v0.1).
+ro.lean.no_ad_id=true
+
+# --- Unified push ----------------------------------------------------------
+# One system push channel; apps must not each run their own resident
+# push process. Enforcement is framework policy work (TODO, v0.2).
+ro.lean.push_unified=true
+
+# --- zRAM (lean-defined flag; real swap is in the device fstab) -----------
+ro.lean.zram.enabled=true
+
+# --- Debug: keep the system debuggable for tinkerers -----------------------
+# userdebug builds only; user builds must not ship with these on.
+# (These lines are documentation of intent for the device tree;
+# they are not applied by this file on a user build.)
+# persist.sys.usb.config=adb
+# ro.debuggable=1

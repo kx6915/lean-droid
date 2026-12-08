@@ -68,6 +68,32 @@
 
 GPL-3.0。AOSP 部分保留原 Apache-2.0。
 
+## 代码（v0.1）
+
+这个仓库里**不是全量 AOSP**，只有设计、manifest、补丁、overlay、脚本和占位设备树。原因：完整 LineageOS 21 同步约 150–200G、1,287 个 project，塞不进一个 GitHub 单仓，标准做法就是 manifest + patches + overlays + 脚本，同步时再从上游拉。
+
+底座：LineageOS 21（`lineage-21.0`），AOSP `android-14.0.0_r67`。
+
+```sh
+git clone https://github.com/kx6915/lean-droid.git
+cd lean-droid
+./scripts/sync.sh ~/lean-droid-src        # repo init + local manifest + repo sync
+./scripts/apply-patches.sh ~/lean-droid-src
+./scripts/build.sh ~/lean-droid-src       # 占位目标，见下
+```
+
+仓库结构：
+
+- `repo/manifests/lean-droid.xml` — local manifest：删 AdServices、加 lean-droid 自身，不改上游 manifest
+- `patches/frameworks-base/0001-lean-freeze-first-memory-policy.patch` — 冻结优先：debounce 10s → 2s，DeviceConfig 关不掉 freezer（已在上游文件副本上 `git apply --check` 通过）
+- `overlays/product/lean.mk` — 无 GMS、5 个基础应用、动态分区、EROFS、zRAM
+- `overlays/system/etc/lean.prop`、`hosts.lean` — 系统属性与默认广告域名拦截
+- `device/lean/generic/` — 占位设备树（Pixel / RK3588 二选一，未定）
+- `scripts/` — 同步、打补丁、编译脚本，均带磁盘 / 内存检查
+- `docs/BUILD.md` — 完整编译指南
+
+**诚实说明**：没有做全量 `repo sync` 和编译，也没有刷机验证。本 VM 磁盘可用 138G、可用内存约 423M，完整同步要 150–200G、编译要 16G+ 内存，在本机不可行。`lean_generic` 是占位设备，没有内核和 vendor blobs，编不出可启动的镜像；第一台真机在 bring-up 时确定。详见 `docs/BUILD.md`。
+
 ## 状态
 
-v0.1 设计阶段：只有设计文档，没有可刷的镜像。先定指标，再写代码。
+v0.1 代码骨架阶段：设计文档 + 可打补丁、可同步、可编译的代码结构已进仓，未做全量编译，未做刷机验证。

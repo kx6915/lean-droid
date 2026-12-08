@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: lean-droid <dev@lean-droid.local>
+Date: Mon, 08 Dec 2026 00:00:00 +0800
+Subject: [PATCH] lean: freeze-first memory policy in CachedAppOptimizer
+
+lean-droid memory policy (docs/MEMORY-POLICY.md): freeze before kill,
+and freeze fast.
+
+- DEFAULT_FREEZER_DEBOUNCE_TIMEOUT: 10_000L -> 2_000L, so a cached app
+  is frozen 2s after it leaves the foreground instead of 10s.
+- updateUseFreezer(): only an explicit Settings.Global
+  CACHED_APPS_FREEZER_ENABLED="disabled" turns the freezer off.
+  A DeviceConfig "use_freezer=false" (or a missing flag) no longer
+  turns it off: if isFreezerSupported() is true, the freezer stays on.
+  This is the one deliberate behaviour change in this patch.
+
+Upstream base: LineageOS 21 (lineage-21.0), AOSP android-14.0.0_r67,
+services/core/java/com/android/server/am/CachedAppOptimizer.java
+(2679 lines in the copy at /tmp/lean-upstream/CachedAppOptimizer.java).
+DEFAULT_FREEZER_DEBOUNCE_TIMEOUT was at line 277, updateUseFreezer()
+at line 1136.
+
+Not verified by a full build: no full AOSP sync/compile was run on
+this VM (138G free disk, ~423M free RAM; a full sync is ~150-200G
+and a build needs 16G+ RAM). Verified only with `git apply --check`
+against the upstream file copy, see patches/README.md.
+
+---
+diff --git a/services/core/java/com/android/server/am/CachedAppOptimizer.java b/services/core/java/com/android/server/am/CachedAppOptimizer.java
+index 150f406..77d2f34 100644
+--- a/services/core/java/com/android/server/am/CachedAppOptimizer.java
++++ b/services/core/java/com/android/server/am/CachedAppOptimizer.java
+@@ -274,7 +274,8 @@ public final class CachedAppOptimizer {
+     // Format of this string should be a comma separated list of integers.
+     @VisibleForTesting static final String DEFAULT_COMPACT_PROC_STATE_THROTTLE =
+             String.valueOf(ActivityManager.PROCESS_STATE_RECEIVER);
+-    @VisibleForTesting static final long DEFAULT_FREEZER_DEBOUNCE_TIMEOUT = 10_000L;
++    // lean-droid: freeze first, 2s debounce (was 10s upstream).
++    @VisibleForTesting static final long DEFAULT_FREEZER_DEBOUNCE_TIMEOUT = 2_000L;
+     @VisibleForTesting static final boolean DEFAULT_FREEZER_EXEMPT_INST_PKG = false;
+     @VisibleForTesting static final boolean DEFAULT_FREEZER_BINDER_ENABLED = true;
+     @VisibleForTesting static final long DEFAULT_FREEZER_BINDER_DIVISOR = 4;
+@@ -1137,16 +1138,16 @@ public final class CachedAppOptimizer {
+         final String configOverride = Settings.Global.getString(mAm.mContext.getContentResolver(),
+                 Settings.Global.CACHED_APPS_FREEZER_ENABLED);
+ 
++        // lean-droid: freeze-first. Only an explicit Settings.Global "disabled"
++        // turns the freezer off. A DeviceConfig "use_freezer=false" (or a missing
++        // flag) must NOT turn it off: if the kernel supports the freezer, it
++        // stays on. This is the one deliberate behaviour change in this patch.
+         if ("disabled".equals(configOverride)) {
+             mUseFreezer = false;
+-        } else if ("enabled".equals(configOverride)
+-                || DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+-                    KEY_USE_FREEZER, DEFAULT_USE_FREEZER)) {
++        } else {
+             mUseFreezer = isFreezerSupported();
+             updateFreezerDebounceTimeout();
+             updateFreezerExemptInstPkg();
+-        } else {
+-            mUseFreezer = false;
+         }
+ 
+         final boolean useFreezer = mUseFreezer;

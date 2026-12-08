@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  lean-droid local manifest (LineageOS 21 / Android 14.0.0_r67)
+  ============================================================
+  This file is a *local* manifest. It is NOT the full LineageOS
+  manifest (that is 152,915 bytes, 1,287 projects, and lives in
+  LineageOS/android.git, branch lineage-21.0).
+
+  Install it as:
+      .repo/local_manifests/lean-droid.xml
+  then run `repo sync`. See scripts/sync.sh and docs/BUILD.md.
+
+  Base facts, verified 2026-12-08 from the upstream copy at
+  /tmp/lean-upstream/lineage-default.xml:
+    - default revision: refs/heads/lineage-21.0
+    - AOSP remote revision: refs/tags/android-14.0.0_r67
+    - <superproject name="platform/superproject" remote="aosp"
+        revision="android-14.0.0_r67" />
+
+  Why a local manifest instead of editing the upstream manifest?
+  ===============================================================
+  The upstream manifest is owned by LineageOS and is replaced on
+  every `repo init`. Editing it directly would be silently lost on
+  the next init, and it would make it impossible to tell which
+  changes are lean-droid's and which are upstream's. A local
+  manifest is the standard `repo` mechanism for this: files in
+  .repo/local_manifests/ are layered on top of the default manifest,
+  <remove-project> entries delete upstream projects, and <project>
+  entries add or replace them. Nothing upstream is modified.
+
+  What about GMS?
+  ==============
+  GMS (Google Mobile Services: Play Store, Play Services, etc.) is
+  proprietary and is NOT in the LineageOS manifest at all:
+  LineageOS ships without GMS by default. There is therefore no GMS
+  <project> to remove here. Do NOT add MindTheGapps, OpenGApps or
+  any GMS bundle to this manifest; that would defeat the purpose of
+  this fork. If a developer really needs Play Services for testing,
+  they install it themselves, outside this tree, and it is not part
+  of lean-droid.
+
+  What IS removed here is the AOSP advertising/tracking module that
+  *is* in the upstream manifest (verified in lineage-default.xml):
+    - packages/modules/AdServices            (line 1062)
+    - prebuilts/module_sdk/AdServices        (line 1162)
+  AdServices is the Privacy Sandbox / ad-measurement APEX. Removing
+  it is only half the job: build/make's base_system.mk still lists
+  `com.android.adservices` in PRODUCT_PACKAGES (line 52 of the copy
+  at /tmp/lean-upstream/base_system.mk, 515 lines). A follow-up patch
+  to build/make is therefore required before a build will succeed;
+  it is tracked as TODO in patches/README.md and docs/BUILD.md, not
+  silently papered over here. Do not "fix" this by re-adding the
+  AdServices projects.
+-->
+<manifest>
+
+  <remote name="github"
+          fetch=".."
+          review="review.lineageos.org" />
+
+  <remote name="aosp"
+          fetch="https://android.googlesource.com"
+          review="android-review.googlesource.com"
+          revision="refs/tags/android-14.0.0_r67" />
+
+  <!-- lean-droid's own remote: this repository (kx6915/lean-droid).
+       It carries overlays, patches, scripts and the generic device
+       tree in this repo. It does NOT carry a full AOSP tree: a full
+       sync is ~150-200G and cannot live in a single GitHub repo. -->
+  <remote name="lean"
+          fetch="https://github.com/kx6915" />
+
+  <default revision="refs/heads/lineage-21.0"
+           remote="github"
+           sync-c="true"
+           sync-j="4" />
+
+  <!-- Advertising / tracking module: remove from the sync.
+       See the header comment: the matching build/make patch is a
+       separate, still-open TODO. -->
+  <remove-project name="platform/packages/modules/AdServices" />
+  <remove-project name="platform/prebuilts/module_sdk/AdServices" />
+
+  <!-- lean-droid overlays / patches / device tree.
+       Path is relative to the repo-sync root. Branch `main` is the
+       design + skeleton branch; device bring-up work lands here. -->
+  <project path="vendor/lean"
+           name="lean-droid"
+           remote="lean"
+           revision="refs/heads/main" />
+
+</manifest>
