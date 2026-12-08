@@ -94,6 +94,35 @@ cd lean-droid
 
 **诚实说明**：没有做全量 `repo sync` 和编译，也没有刷机验证。本 VM 磁盘可用 138G、可用内存约 423M，完整同步要 150–200G、编译要 16G+ 内存，在本机不可行。`lean_generic` 是占位设备，没有内核和 vendor blobs，编不出可启动的镜像；第一台真机在 bring-up 时确定。详见 `docs/BUILD.md`。
 
+## 刷机（给用户）
+
+**现在没有可刷的包，不要直接刷。** v0.1 只有上面说的代码骨架，
+GitHub Releases 里也没有任何可下载的安装包。
+
+刷机用的指南和一键脚本已经写好了，等真机 bring-up 完成、有实测
+过的包之后才能用：
+
+- 完整刷机指南：`docs/FLASHING.md` — 从备份、解锁、首次安装、
+  升级、回退官方到常见问题，每一步都有命令和预期输出。
+  全程强调解锁清数据、刷错机型会变砖。Pixel 的部分是通用模板，
+  未实测，需按具体机型代号替换；RK3588 的具体分区表还没写，
+  等 bring-up 确定后再补。
+- 一键刷机脚本：`scripts/flash-all.sh`（Linux / macOS）和
+  `scripts/flash-all.bat`（Windows）— 解压 fastboot 包后双击就跑，
+  脚本自己检查 fastboot、检查手机有没有连上、核对机型代号、
+  校验每个 img 的 SHA256，按顺序刷 `dtbo`、`vbmeta`、`boot`、
+  `vendor_boot`、`vendor_kernel_boot`（仅有该分区的机型）、
+  `recovery`、`system`，最后清数据并重启。机型不对或校验失败
+  就直接退出，不刷。脚本里的 `LEAN_DEVICE` 默认是模板值
+  `panther`（Pixel 7），刷别的机型必须先改。
+- 发版模板：`docs/RELEASES.md` — 每次发版必须附 fastboot 全量包、
+  recovery 升级 zip、`SHA256SUMS`，缺一项就不发。
+- 校验文件模板：`scripts/SHA256SUMS.example` — 只是格式示例，
+  里面的哈希是占位符，不能用来刷机。
+
+分发：主渠道 GitHub Releases，博客 my-place.us 只做落地页、
+不直接托管大包，见 `docs/DISTRIBUTION.md`。
+
 ## 状态
 
 v0.1 代码骨架阶段：设计文档 + 可打补丁、可同步、可编译的代码结构已进仓，未做全量编译，未做刷机验证。

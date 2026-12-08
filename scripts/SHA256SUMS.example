@@ -1,0 +1,29 @@
+# SHA256SUMS.example -- TEMPLATE ONLY, DO NOT USE FOR FLASHING.
+#
+# This file shows the format of the SHA256SUMS file that ships with
+# every lean-droid release. Each line is:
+#   <sha256>  <filename>
+# (two spaces between the hash and the filename, as `sha256sum` prints.)
+#
+# The hashes below are PLACEHOLDERS, not real hashes. They are the
+# SHA256 of an empty string repeated for illustration only, and they
+# will NOT match any real image. If you flash with this file, the
+# verification in flash-all.sh / flash-all.bat will (correctly) fail.
+#
+# How to make a real SHA256SUMS for a release:
+#   cd lean-droid-<version>-<codename>-fastboot
+#   sha256sum boot.img dtbo.img vbmeta.img vendor_boot.img vendor_kernel_boot.img recovery.img system.img lean-droid-<version>-<codename>.zip > SHA256SUMS
+#   sha256sum -c SHA256SUMS   # every line must say OK
+#
+# Keep only the files that are actually in the package. Delete the
+# vendor_kernel_boot.img line for devices that have no such partition.
+# Do not copy an old release's SHA256SUMS; recompute it every time.
+
+0000000000000000000000000000000000000000000000000000000000000000  boot.img
+0000000000000000000000000000000000000000000000000000000000000000  dtbo.img
+0000000000000000000000000000000000000000000000000000000000000000  vbmeta.img
+0000000000000000000000000000000000000000000000000000000000000000  vendor_boot.img
+0000000000000000000000000000000000000000000000000000000000000000  vendor_kernel_boot.img
+0000000000000000000000000000000000000000000000000000000000000000  recovery.img
+0000000000000000000000000000000000000000000000000000000000000000  system.img
+0000000000000000000000000000000000000000000000000000000000000000  lean-droid-v0.1-panther.zip
