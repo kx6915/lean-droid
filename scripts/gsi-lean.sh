@@ -23,6 +23,10 @@
 #   ./scripts/gsi-lean.sh <gsi.img.gz> [输出目录]
 # 需要 root（loop 挂载），需要 gunzip / e2fsck / mount / losetup。
 # 失败即停，不会悄悄跳过某一步。
+#
+# 注意（2026-12-08 实测）：本 VM 没有 /dev/loop*、没有 loop 模块，
+# mount -o loop 会失败；/tmp 是 512M tmpfs，须设 TMPDIR 到 workspace。
+# 在这台 VM 上改包请用 scripts/gsi-lean-debugfs.sh（debugfs 法，不用挂载）。
 
 set -euo pipefail
 

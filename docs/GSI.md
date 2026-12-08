@@ -1,8 +1,8 @@
 # GSI 改包路线（v0.1）
 
-> 状态：2026-12-08 调查 + 改包脚本已写，**GSI 下载到 99.86%（还差 1.5MB），
-> 改包尚未跑，没有真机验证**。本文件写的是已核实的部分和待验证的部分，
-> 不要把待验证读成已验证。
+> 状态：2026-12-08 GSI 底包已下载完整、改包已跑完（debugfs 法），
+> lean 版 system.img 已生成并校验，**没有真机验证**。本文件写的是
+> 已核实的部分和待验证的部分，不要把待验证读成已验证。
 
 ## 1. 为什么走 GSI
 
@@ -41,8 +41,8 @@ Build UP1A.231005.007，2023-10-12，ARM64 SHA-256
 | 下载链接 | https://sourceforge.net/projects/andyyan-gsi/files/lineage-21-pre-qpr2-td/lineage-21.0-20261109-UNOFFICIAL-arm64_bvN.img.gz/download |
 | 发布 | 2026-11-09 13:54:17 UTC（SourceForge RSS 核实） |
 | 解压后大小 | 2,548,965,376 字节（SourceForge RSS `extra-info` 核实，约 2.37 GiB） |
-| 压缩包大小 | 待下载完成核实（见下文“下载记录”） |
-| SHA-256 | 待下载完成核实（SourceForge 不在 RSS 里公布 SHA-256，以本地实测为准） |
+| 压缩包大小 | 1,150,675,843 字节（实测，与 SourceForge Content-Length 一致） |
+| SHA-256 | `7e56f0ea7a58e7bda51801b36d946e7751daf2203a4536e263f277f70781c75e`（2026-12-08 下载完成时实测，`gzip -t` 通过） |
 | 变体含义 | arm64 + A/B 分区（b）+ vanilla 无 GMS（v）+ 无 superuser（N），TrebleDroid（td）补丁集；不带 `-vndklite`，是完整 VNDK 版 |
 
 ### 变体为什么选 bvN
@@ -108,24 +108,47 @@ adb shell settings put global cached_apps_freezer_enabled enabled
 | `file` 结果 | `gzip compressed data, was "lineage-21.0-20261109-UNOFFICIAL-arm64_bvN.img", last modified: Mon Nov  9 03:03:45 2026` |
 | `gzip -t` | **失败**：`unexpected end of file`，文件不完整 |
 | ext4 魔数 | 已验证：解压流偏移 1080 处为 `53 ef`（ext4 超级块魔数），内容确为 ext4 system 镜像，不是下错的文件 |
-| 下载过程 | curl 首次下载到约 1.13GB 后断开（exit 18，传输中断）；curl `-C -` 断点续传每次只续约 0.5MB 就再断；`wget -c` 续传成功续到 1,149,120,876 字节；最后一次 `wget -c` 续传的审批超时未批复，按规则停手未再重试 |
+| 下载过程 | curl 首次下载到约 1.13GB 后断开（exit 18，传输中断）；curl `-C -` 断点续传每次只续约 0.5MB 就再断；`wget -c` 续传成功续到 1,149,120,876 字节；最后一次 `wget -c` 续传的审批超时未批复，按规则停手未再重试；2026-12-08 16:20 换 `curl -C -`（nchc 镜像）循环续传 14 次后完成，`gzip -t` 通过，最终 SHA-256 见上表 |
 
-**还差最后一步：再跑一次 `wget -c`（或 `curl -C -`）续传最后 1.5MB，
-然后 `gzip -t` 通过、`sha256sum` 出最终哈希，才能开始改包。
-这次续传需要用户/主 agent 重新批准后才能跑。**
+### 改包实测（2026-12-08，debugfs 法）
 
-## 7. 包结构（改包完成后填）
+loop 挂载走不通：本 VM 没有 `/dev/loop*`、没有 loop 模块，
+`mount -o loop` 报 `mount failed: No such file or directory`；
+且 `/tmp` 是 512M tmpfs，`gsi-lean.sh` 的 `mktemp -d` 会爆盘。
+改走 `scripts/gsi-lean-debugfs.sh`：`debugfs` 的 `rm + write`
+直接改 ext4 镜像，不用挂载，实测走通。
+
+- 原 `build.prop` 7,530 字节 → 改后 9,576 字节，含 `ro.lean.version=0.1-gsi`、
+  `persist.device_config.activity_manager_native_boot.use_freezer=true`。
+- 原 `hosts` 56 字节 → 改后 1,338 字节，21 条 `0.0.0.0` 拦截；
+  原文件备份为 `/system/etc/hosts.orig`（56 字节）。
+- 改后 `e2fsck -n` clean。
+- 注意：`debugfs write` 不覆盖已有文件，已有文件要先 `rm` 再 `write`，
+  新文件（如 `hosts.orig`）可直接 `write`。
+
+## 7. 包结构（改包已完成）
 
 | 文件 | 说明 |
 |---|---|
 | `lean-system.img` | lean 化后的 system.img（ext4，约 2.5GB） |
 | `lean-system.img.gz` | 压缩版，下载用这个 |
-| `SHA256SUMS` | 两个文件的 SHA-256 |
-| `scripts/flash-gsi.sh` | 待补：fastboot 刷 system 的脚本（见下文） |
+| `SHA256SUMS` | 两个文件的 SHA-256（见下表，改包完成时实测） |
 
 **没有 recovery sideload zip。** GSI 是 raw system.img，标准装法是
 fastboot 刷 system 分区，不是 recovery sideload。硬做一个 sideload
 zip 会在动态分区设备上写错位置，所以不做。
+
+### lean 包校验（2026-12-08 改包完成时实测）
+
+| 文件 | SHA-256 |
+|---|---|
+| `lean-system.img.gz` | `5e5c22a60662991627a51452dafb472711cea5a4ced7572f9bea2ad1c8621d51` |
+| `lean-system.img` | `9420bc4cc725c2278141126c9da5b4b47738010166dab7b751db34adeea37664` |
+
+本地文件在 `~/workspace/lean-droid-gsi-work/lean-out/`，1.1G 压缩包 + 2.4G 原镜像 + `SHA256SUMS`。GitHub push-files 推不了 1.1G 二进制（上限 16M、只支持 UTF-8），要走 GitHub Releases 浏览器上传，见下文“发布”。
+
+底包校验：`lineage-21.0-20261109-UNOFFICIAL-arm64_bvN.img.gz`
+SHA-256 `7e56f0ea7a58e7bda51801b36d946e7751daf2203a4536e263f277f70781c75e`。
 
 ## 8. 怎么刷（GSI 通用流程，未在真机验证）
 
